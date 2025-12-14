@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <title>Flask API</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* ตั้งค่าพื้นฐาน (Dark Mode Theme) */
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #121212; /* พื้นหลังสีดำ */
+            color: #e0e0e0; /* ตัวหนังสือสีขาวควันบุหรี่ */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* จัดกึ่งกลางหน้าจอ */
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* กล่องคอนเทนเนอร์ */
+        body > div {
+            background-color: #1e1e1e; /* สีเทาเข้มสำหรับกล่อง */
+            width: 100%;
+            max-width: 500px; /* จำกัดความกว้างไม่ให้เกิน 500px (ดูดีบน Desktop) */
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5); /* เงา */
+        }
+
+        /* หัวข้อ */
+        h1 {
+            text-align: center;
+            color: #bb86fc; /* สีม่วงพาสเทล */
+            margin-top: 0;
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        /* ช่องกรอกข้อมูล */
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Kanit', sans-serif;
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: #bb86fc;
+        }
+
+        /* ปุ่มเพิ่มรายการ */
+        #addBtn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            background-color: #03dac6; /* สีเขียวน้ำทะเล */
+            color: #000;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Kanit', sans-serif;
+            font-size: 1rem;
+            transition: opacity 0.2s;
+        }
+
+        #addBtn:hover {
+            opacity: 0.9;
+        }
+
+        #addBtn:active {
+            transform: scale(0.98);
+        }
+
+        /* ข้อความผลลัพธ์ */
+        #addResult {
+            text-align: center;
+            color: #03dac6;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        /* รายการ (List) */
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* แต่ละแถวข้อมูล */
+        li {
+            background-color: #2d2d2d;
+            margin-bottom: 12px;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between; /* จัดข้อความชิดซ้าย ปุ่มชิดขวา */
+            align-items: center;
+            border-left: 5px solid #bb86fc;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* ปุ่มลบในรายการ */
+        li button {
+            background-color: #cf6679; /* สีแดงพาสเทล */
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Kanit', sans-serif;
+            font-size: 0.9rem;
+            margin-left: 10px;
+            flex-shrink: 0; /* ป้องกันปุ่มหดตัว */
+        }
+
+        li button:hover {
+            background-color: #b00020;
+        }
+
+        /* Animation เล็กน้อยตอนโหลดข้อมูล */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <h1>เพิ่มผู้ใช้ใหม่</h1>
+        <input id="name" placeholder="กรุณากรอก ชื่อ"></input>
+        <input id="age" placeholder="กรุณากรอก อายุ" type="number"></input>
+        <button id="addBtn"> เพิ่มรายการ </button>
+        <p id="addResult"></p>
+    </div>
+
+    <div>
+        <h1> รายชื่อทั้งหมด </h1>    
+        <ul id="userList"> </ul>
+    </div>
+
+    <script>
+        async function fetchUsers() {
+            const res = await fetch("/api/users");
+            const data = await res.json();
+            const list = document.getElementById("userList");
+            list.innerHTML = "";
+            data.forEach(u => {
+                const li = document.createElement("li");
+                // ใส่ข้อมูล
+                li.textContent = `#${u.id} - ${u.name} (age: ${u.age}) `;
+                
+                const delBtn = document.createElement("button");
+                delBtn.textContent = "ลบข้อมูล";
+                delBtn.addEventListener("click", async() => {
+                    await fetch(`/api/users/${u.id}`, {method: "DELETE"});
+                    fetchUsers();
+                });
+
+                // --- ส่วนที่ปรับปรุง ---
+                // ย้ายปุ่มเข้าไปอยู่ใน li เพื่อให้แสดงผลเป็นแถวเดียวกันสวยงาม
+                li.appendChild(delBtn); 
+                // เอา li ใส่เข้าไปใน list
+                list.appendChild(li);
+                // ---------------------
+            });
+        };
+
+        document.getElementById("addBtn").addEventListener("click", async() => {
+            const name = document.getElementById("name").value;
+            const age = parseInt(document.getElementById("age").value);
+            
+            // ตรวจสอบข้อมูลก่อนส่งเล็กน้อย (Optional)
+            if(!name || !age) {
+                alert("กรุณากรอกข้อมูลให้ครบ");
+                return;
+            }
+
+            const res = await fetch("/api/users", { 
+                method: "POST", 
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({name, age})
+            });
+            const data = await res.json();
+            document.getElementById("addResult").textContent = "บันทึกข้อมูลเรียบร้อย: " + JSON.stringify(data);
+            
+            // เคลียร์ค่าใน input
+            document.getElementById("name").value = "";
+            document.getElementById("age").value = "";
+            
+            fetchUsers();
+        });
+
+        fetchUsers();
+    </script>
+</body>
+</html>
